@@ -56,8 +56,38 @@ render_opencode_config() {
     rm -f "$HOME/.config/opencode/opencode.json"
     sed "s|__GRAPHITI_MCP_URL__|${url}|g" \
         "$FEATURE_DIR/templates/opencode.json" > "$HOME/.config/opencode/opencode.json"
+    # A provider selected in config is what exposes opencode's native websearch
+    # tool; the API key alone does not (verified on 2.3.2 and 2.4.5: without this
+    # key the agent reports "No web search tool exists" while
+    # /api/websearch/provider still answers). Use the first vendor credential
+    # the machine has, and leave the key out when there is none.
+    local ws_provider="" ws_var
+    for ws_var in EXA_API_KEY TAVILY_API_KEY FIRECRAWL_API_KEY PARALLEL_API_KEY TINYFISH_API_KEY; do
+        if [ -n "${!ws_var:-}" ]; then
+            ws_provider=$(printf '%s' "${ws_var%_API_KEY}" | tr 'A-Z' 'a-z')
+            break
+        fi
+    done
+    python3 - "$HOME/.config/opencode/opencode.json" "$ws_provider" <<'PY'
+import json, sys
+path, provider = sys.argv[1], sys.argv[2]
+with open(path) as fh:
+    config = json.load(fh)
+if provider:
+    config["websearch"] = {"provider": provider}
+else:
+    config.pop("websearch", None)
+with open(path, "w") as fh:
+    json.dump(config, fh, indent=2)
+    fh.write("\n")
+PY
     chmod 0644 "$HOME/.config/opencode/opencode.json"
     echo "==> opencode graph memory endpoint: ${url}"
+    if [ -n "$ws_provider" ]; then
+        echo "==> opencode web search: ${ws_provider}"
+    else
+        echo "==> opencode web search: disabled (no vendor key in the environment)"
+    fi
 }
 
 render_opencode_config
