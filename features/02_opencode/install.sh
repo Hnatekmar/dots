@@ -3,11 +3,15 @@ set -euo pipefail
 
 source "$(dirname "$0")/../utils.sh"
 
-OPENCODE_VERSION=2.1.4
+# Track the newest release by default: a bootstrap is the one place that is
+# allowed to move the binary, since opencode.json sets autoupdate=false.
+# OPENCODE_VERSION=<x.y.z> pins a single install for a reproducible rebuild, and
+# OPENCODE_FALLBACK_VERSION is what an unreachable registry resolves to.
+OPENCODE_VERSION="${OPENCODE_VERSION:-latest}"
+OPENCODE_FALLBACK_VERSION=2.4.5
 # The skill installer is a tool too: pin it so a bootstrap months from now
 # behaves like today's. Bump deliberately, then re-run this feature.
 SKILLS_CLI_VERSION=1.7.2
-CACHE_KEY="opencode/${OPENCODE_VERSION}"
 FEATURE_DIR="$(cd "$(dirname "$0")" && pwd)"
 SKILLS_LOCK="$FEATURE_DIR/skills-lock.json"
 
@@ -122,6 +126,47 @@ install_wrapper() {
 }
 install_wrapper
 
+# The npm platform package the vendor installer fetches: x86_64 without AVX2
+# gets -baseline, musl distros get -musl.
+opencode_target() {
+    local target
+    target="linux-$(map_arch x64 arm64)"
+    if [ "$(uname -m)" = "x86_64" ] && ! grep -qwi avx2 /proc/cpuinfo 2>/dev/null; then
+        target="${target}-baseline"
+    fi
+    if [ -f /etc/alpine-release ] ||
+        { command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; }; then
+        target="${target}-musl"
+    fi
+    printf '%s\n' "$target"
+}
+
+# `latest` comes from the npm dist-tag of THIS platform's package, so the
+# version we gate on, cache under and verify is the version the tarball
+# carries. Resolving before the gate is what lets an installed older build
+# upgrade itself; a registry that cannot answer falls back to the last known
+# version rather than failing the bootstrap.
+resolve_opencode_version() {
+    [ "$OPENCODE_VERSION" = latest ] || return 0
+    local target json resolved
+    target=$(opencode_target)
+    if json=$(curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 60 \
+        --max-time 30 "https://registry.npmjs.org/@opencode%2fcli-${target}/latest" 2>/dev/null) &&
+        resolved=$(printf '%s' "$json" | python3 -c '
+import json, sys
+print(json.load(sys.stdin).get("version", ""))
+' 2>/dev/null) && [ -n "$resolved" ]; then
+        OPENCODE_VERSION="$resolved"
+        echo "==> opencode latest is $OPENCODE_VERSION (@opencode/cli-${target})"
+    else
+        OPENCODE_VERSION="$OPENCODE_FALLBACK_VERSION"
+        echo "WARN: could not resolve the latest opencode; using $OPENCODE_VERSION" >&2
+    fi
+}
+
+resolve_opencode_version
+CACHE_KEY="opencode/${OPENCODE_VERSION}"
+
 if check_command_version opencode "$OPENCODE_VERSION"; then
     hash -r 2>/dev/null || true
     resolved="$(command -v opencode 2>/dev/null || true)"
@@ -130,7 +175,8 @@ if check_command_version opencode "$OPENCODE_VERSION"; then
     fi
     # check_command_version compares with >=, not ==: a newer binary satisfies
     # it and is left in place. opencode.json sets autoupdate=false for that
-    # reason, so the version only moves when OPENCODE_VERSION is bumped.
+    # reason, so the version moves on a bootstrap that resolves a newer latest
+    # (or on a pinned OPENCODE_VERSION bump), never between bootstraps.
     echo "==> opencode $OPENCODE_VERSION already installed, skipping"
     exit 0
 fi
@@ -146,18 +192,8 @@ fetch_cached "https://opencode.ai/v2/install" "$CACHE_KEY/install.sh" "$TMP_FOLD
 # installer verifies nothing). Returns non-zero when the package cannot be
 # resolved, so the caller can fall back to the vendor installer.
 install_from_cache() {
-    local target url integrity digest_hex tgz parsed
-    target="linux-$(map_arch x64 arm64)"
-
-    # Same target selection as the vendor installer: "-baseline" on x86_64 CPUs
-    # without AVX2, "-musl" on musl-based distros (e.g. Alpine).
-    if [ "$(uname -m)" = "x86_64" ] && ! grep -qwi avx2 /proc/cpuinfo 2>/dev/null; then
-        target="${target}-baseline"
-    fi
-    if [ -f /etc/alpine-release ] ||
-        { command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; }; then
-        target="${target}-musl"
-    fi
+    local url integrity digest_hex tgz parsed target
+    target=$(opencode_target)
 
     fetch_cached "https://registry.npmjs.org/@opencode%2fcli-${target}/${OPENCODE_VERSION}" \
         "$CACHE_KEY/cli-${target}.json" "$TMP_FOLDER/cli-${target}.json" || return 1
