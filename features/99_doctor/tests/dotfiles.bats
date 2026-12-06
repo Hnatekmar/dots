@@ -142,7 +142,7 @@ load helpers/utils
     local cfg="$HOME/.config/opencode/opencode.json"
     run grep -q '"default_agent": "build"' "$cfg"
     [ "$status" -eq 0 ]
-    run python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); assert c["agent"]["build"]["model"].startswith("lmproxy/")' "$cfg"
+    run python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); assert c["agents"]["build"]["model"].startswith("lmproxy/")' "$cfg"
     [ "$status" -eq 0 ]
     # Any markdown agent that is added back must still bind a model.
     local f
