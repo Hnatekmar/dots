@@ -4,7 +4,7 @@ set -euo pipefail
 source "$(dirname "$0")/../utils.sh"
 
 # Track the newest release by default: a bootstrap is the one place that is
-# allowed to move the binary, since opencode.json sets autoupdate=false.
+# allowed to move the binary, since opencode.json sets update=disable.
 # OPENCODE_VERSION=<x.y.z> pins a single install for a reproducible rebuild, and
 # OPENCODE_FALLBACK_VERSION is what an unreachable registry resolves to.
 OPENCODE_VERSION="${OPENCODE_VERSION:-latest}"
@@ -204,7 +204,7 @@ if check_command_version opencode "$OPENCODE_VERSION"; then
         echo "WARN: opencode resolves to $resolved, not $HOME/.local/bin/opencode" >&2
     fi
     # check_command_version compares with >=, not ==: a newer binary satisfies
-    # it and is left in place. opencode.json sets autoupdate=false for that
+    # it and is left in place. opencode.json sets update=disable for that
     # reason, so the version moves on a bootstrap that resolves a newer latest
     # (or on a pinned OPENCODE_VERSION bump), never between bootstraps.
     echo "==> opencode $OPENCODE_VERSION already installed, skipping"

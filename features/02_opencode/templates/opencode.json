@@ -1,55 +1,61 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "build",
-  "small_model": "lmproxy/instruct",
   "model": "lmproxy/power-coding",
-  "enabled_providers": [
-    "lmproxy"
+  "default_agent": "build",
+  "update": "disable",
+  "share": "disabled",
+  "permissions": [
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "allow"
+    }
   ],
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "lmproxy",
+      "effect": "allow"
+    }
+  ],
+  "agents": {
+    "build": {
+      "description": "Default coding agent. Does the work itself; may use the built-in explore and general subagents. Switch to plan for a read-only pass.",
+      "mode": "primary",
+      "model": "lmproxy/power-coding"
+    },
+    "title": {
+      "model": "lmproxy/instruct"
+    },
+    "explore": {
+      "model": "lmproxy/power-thinking"
+    },
+    "research": {
+      "description": "Investigates a question against primary sources and writes the findings to a Markdown file. Use for delegated reading, docs gathering, and source checking.",
+      "mode": "subagent",
+      "model": "lmproxy/thinking"
+    }
+  },
+  "snapshots": true,
   "instructions": [
     "~/.config/opencode/instructions.md"
   ],
-  "autoupdate": false,
-  "share": "disabled",
-  "snapshot": true,
-  "provider": {
+  "providers": {
     "lmproxy": {
-      "npm": "@ai-sdk/openai-compatible",
       "name": "lmproxy",
-      "options": {
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
         "baseURL": "https://proxy.personal-hermes.hnatekmar.dev/v1"
       },
       "models": {
         "power-thinking": {
           "name": "power-thinking",
-          "limit": {
-            "context": 1048576,
-            "output": 32768
-          },
-          "variants": {
-            "minimal": {
-              "reasoningEffort": "minimal"
-            },
-            "low": {
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "reasoningEffort": "high"
-            },
-            "xhigh": {
-              "reasoningEffort": "xhigh"
-            },
-            "max": {
-              "reasoningEffort": "max"
-            },
-            "ultra": {
-              "reasoningEffort": "ultra"
-            }
-          },
-          "modalities": {
+          "capabilities": {
             "input": [
               "text",
               "image"
@@ -57,41 +63,62 @@
             "output": [
               "text"
             ]
+          },
+          "variants": [
+            {
+              "id": "minimal",
+              "settings": {
+                "reasoningEffort": "minimal"
+              }
+            },
+            {
+              "id": "low",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "medium",
+              "settings": {
+                "reasoningEffort": "medium"
+              }
+            },
+            {
+              "id": "high",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            },
+            {
+              "id": "xhigh",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              }
+            },
+            {
+              "id": "max",
+              "settings": {
+                "reasoningEffort": "max"
+              }
+            },
+            {
+              "id": "ultra",
+              "settings": {
+                "reasoningEffort": "ultra"
+              }
+            }
+          ],
+          "limit": {
+            "context": 1048576,
+            "output": 131072
           }
         },
         "power-coding": {
           "name": "power-coding",
-          "limit": {
-            "context": 1048576,
-            "output": 32768
-          },
-          "options": {
+          "settings": {
             "reasoningEffort": "high"
           },
-          "variants": {
-            "minimal": {
-              "reasoningEffort": "minimal"
-            },
-            "low": {
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "reasoningEffort": "high"
-            },
-            "xhigh": {
-              "reasoningEffort": "xhigh"
-            },
-            "max": {
-              "reasoningEffort": "max"
-            },
-            "ultra": {
-              "reasoningEffort": "ultra"
-            }
-          },
-          "modalities": {
+          "capabilities": {
             "input": [
               "text",
               "image"
@@ -99,11 +126,59 @@
             "output": [
               "text"
             ]
+          },
+          "variants": [
+            {
+              "id": "minimal",
+              "settings": {
+                "reasoningEffort": "minimal"
+              }
+            },
+            {
+              "id": "low",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "medium",
+              "settings": {
+                "reasoningEffort": "medium"
+              }
+            },
+            {
+              "id": "high",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            },
+            {
+              "id": "xhigh",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              }
+            },
+            {
+              "id": "max",
+              "settings": {
+                "reasoningEffort": "max"
+              }
+            },
+            {
+              "id": "ultra",
+              "settings": {
+                "reasoningEffort": "ultra"
+              }
+            }
+          ],
+          "limit": {
+            "context": 1048576,
+            "output": 131072
           }
         },
         "power-instruct": {
           "name": "power-instruct",
-          "modalities": {
+          "capabilities": {
             "input": [
               "text",
               "image"
@@ -115,30 +190,7 @@
         },
         "thinking": {
           "name": "thinking",
-          "variants": {
-            "minimal": {
-              "reasoningEffort": "minimal"
-            },
-            "low": {
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "reasoningEffort": "high"
-            },
-            "xhigh": {
-              "reasoningEffort": "xhigh"
-            },
-            "max": {
-              "reasoningEffort": "max"
-            },
-            "ultra": {
-              "reasoningEffort": "ultra"
-            }
-          },
-          "modalities": {
+          "capabilities": {
             "input": [
               "text",
               "image"
@@ -146,34 +198,59 @@
             "output": [
               "text"
             ]
+          },
+          "variants": [
+            {
+              "id": "minimal",
+              "settings": {
+                "reasoningEffort": "minimal"
+              }
+            },
+            {
+              "id": "low",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "medium",
+              "settings": {
+                "reasoningEffort": "medium"
+              }
+            },
+            {
+              "id": "high",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            },
+            {
+              "id": "xhigh",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              }
+            },
+            {
+              "id": "max",
+              "settings": {
+                "reasoningEffort": "max"
+              }
+            },
+            {
+              "id": "ultra",
+              "settings": {
+                "reasoningEffort": "ultra"
+              }
+            }
+          ],
+          "limit": {
+            "context": 491520,
+            "output": 131072
           }
         },
         "coding": {
           "name": "coding",
-          "variants": {
-            "minimal": {
-              "reasoningEffort": "minimal"
-            },
-            "low": {
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "reasoningEffort": "high"
-            },
-            "xhigh": {
-              "reasoningEffort": "xhigh"
-            },
-            "max": {
-              "reasoningEffort": "max"
-            },
-            "ultra": {
-              "reasoningEffort": "ultra"
-            }
-          },
-          "modalities": {
+          "capabilities": {
             "input": [
               "text",
               "image"
@@ -181,11 +258,55 @@
             "output": [
               "text"
             ]
-          }
+          },
+          "variants": [
+            {
+              "id": "minimal",
+              "settings": {
+                "reasoningEffort": "minimal"
+              }
+            },
+            {
+              "id": "low",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "medium",
+              "settings": {
+                "reasoningEffort": "medium"
+              }
+            },
+            {
+              "id": "high",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            },
+            {
+              "id": "xhigh",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              }
+            },
+            {
+              "id": "max",
+              "settings": {
+                "reasoningEffort": "max"
+              }
+            },
+            {
+              "id": "ultra",
+              "settings": {
+                "reasoningEffort": "ultra"
+              }
+            }
+          ]
         },
         "instruct": {
           "name": "instruct",
-          "modalities": {
+          "capabilities": {
             "input": [
               "text",
               "image"
@@ -197,11 +318,7 @@
         },
         "vision": {
           "name": "vision",
-          "limit": {
-            "context": 1048576,
-            "output": 32768
-          },
-          "modalities": {
+          "capabilities": {
             "input": [
               "text",
               "image"
@@ -209,38 +326,15 @@
             "output": [
               "text"
             ]
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 131072
           }
         },
         "power-thinking-uncensored": {
           "name": "power-thinking-uncensored",
-          "limit": {
-            "context": 1048576,
-            "output": 32768
-          },
-          "variants": {
-            "minimal": {
-              "reasoningEffort": "minimal"
-            },
-            "low": {
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "reasoningEffort": "high"
-            },
-            "xhigh": {
-              "reasoningEffort": "xhigh"
-            },
-            "max": {
-              "reasoningEffort": "max"
-            },
-            "ultra": {
-              "reasoningEffort": "ultra"
-            }
-          },
-          "modalities": {
+          "capabilities": {
             "input": [
               "text",
               "image"
@@ -248,41 +342,62 @@
             "output": [
               "text"
             ]
+          },
+          "variants": [
+            {
+              "id": "minimal",
+              "settings": {
+                "reasoningEffort": "minimal"
+              }
+            },
+            {
+              "id": "low",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "medium",
+              "settings": {
+                "reasoningEffort": "medium"
+              }
+            },
+            {
+              "id": "high",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            },
+            {
+              "id": "xhigh",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              }
+            },
+            {
+              "id": "max",
+              "settings": {
+                "reasoningEffort": "max"
+              }
+            },
+            {
+              "id": "ultra",
+              "settings": {
+                "reasoningEffort": "ultra"
+              }
+            }
+          ],
+          "limit": {
+            "context": 1048576,
+            "output": 32768
           }
         },
         "power-coding-uncensored": {
           "name": "power-coding-uncensored",
-          "limit": {
-            "context": 1048576,
-            "output": 32768
-          },
-          "options": {
+          "settings": {
             "reasoningEffort": "high"
           },
-          "variants": {
-            "minimal": {
-              "reasoningEffort": "minimal"
-            },
-            "low": {
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "reasoningEffort": "high"
-            },
-            "xhigh": {
-              "reasoningEffort": "xhigh"
-            },
-            "max": {
-              "reasoningEffort": "max"
-            },
-            "ultra": {
-              "reasoningEffort": "ultra"
-            }
-          },
-          "modalities": {
+          "capabilities": {
             "input": [
               "text",
               "image"
@@ -290,11 +405,59 @@
             "output": [
               "text"
             ]
+          },
+          "variants": [
+            {
+              "id": "minimal",
+              "settings": {
+                "reasoningEffort": "minimal"
+              }
+            },
+            {
+              "id": "low",
+              "settings": {
+                "reasoningEffort": "low"
+              }
+            },
+            {
+              "id": "medium",
+              "settings": {
+                "reasoningEffort": "medium"
+              }
+            },
+            {
+              "id": "high",
+              "settings": {
+                "reasoningEffort": "high"
+              }
+            },
+            {
+              "id": "xhigh",
+              "settings": {
+                "reasoningEffort": "xhigh"
+              }
+            },
+            {
+              "id": "max",
+              "settings": {
+                "reasoningEffort": "max"
+              }
+            },
+            {
+              "id": "ultra",
+              "settings": {
+                "reasoningEffort": "ultra"
+              }
+            }
+          ],
+          "limit": {
+            "context": 1048576,
+            "output": 32768
           }
         },
         "power-instruct-uncensored": {
           "name": "power-instruct-uncensored",
-          "modalities": {
+          "capabilities": {
             "input": [
               "text",
               "image"
@@ -308,19 +471,15 @@
     }
   },
   "mcp": {
-    "graphiti": {
-      "type": "remote",
-      "url": "__GRAPHITI_MCP_URL__"
-    }
-  },
-  "permission": {
-    "*": "allow"
-  },
-  "agent": {
-    "build": {
-      "description": "Default coding agent. Does the work itself; may use the built-in explore and general subagents. Switch to plan for a read-only pass.",
-      "mode": "primary",
-      "model": "lmproxy/power-coding"
+    "servers": {
+      "graphiti": {
+        "type": "remote",
+        "url": "__GRAPHITI_MCP_URL__"
+      },
+      "deepwiki": {
+        "type": "remote",
+        "url": "https://mcp.deepwiki.com/mcp"
+      }
     }
   }
 }

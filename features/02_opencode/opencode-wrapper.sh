@@ -9,7 +9,7 @@
 # Exporting in ~/.zshrc would miss the non-shell paths.
 #
 #   OPENCODE_DISABLE_MODELS_FETCH  stop the models.dev catalog fetch
-#   OPENCODE_DISABLE_AUTOUPDATE    stop the update check ("autoupdate": false in
+#   OPENCODE_DISABLE_AUTOUPDATE    stop the update check ("update": "disable" in
 #                                  opencode.json also disables it; this covers a
 #                                  config that fails to load)
 #   OPENCODE_DISABLE_FREE_MODELS   drop the hosted free-tier models from the

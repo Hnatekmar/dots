@@ -228,16 +228,15 @@ dots/
   with a DNS-level trace: with a local provider the only outbound name is the
   proxy. `OPENCODE_DISABLE_CHANNEL_DB` is not a network switch — it only renames
   the database file.
-- **OpenCode 2.1 still honours the 2.0 key names.** Verified on 2.1.4 against
-  this config: `agent`, `permission`, `plugin`, `snapshot`, `provider` and
-  `small_model` load with zero normalization diagnostics, the custom agents
-  resolve, and a request completes. The 2.1 JSON schema marks all of them
-  deprecated in favour of `agents`/`permissions`/`plugins`/`snapshots`/
-  `providers`, and it changes the model block (`capabilities.reasoning.effort`,
-  `variants` as an array of `{id, body}`). Migrate deliberately, not as part of
-  a version bump: the model-block rewrite is the risky half, and the array
-  variant shape is what would let a per-variant `reasoningEffort` reach the
-  wire.
+- **OpenCode config uses the 2.x key names.** `opencode.json` is rendered from
+  `templates/opencode.json`, which carries `providers` / `agents` /
+  `permissions` / `policies` / `snapshots` and `mcp.servers`. Verified on 2.4.5:
+  `opencode mcp list` reports every configured server `connected`. Do not
+  reintroduce the 2.0 names (`provider`, `agent`, `permission`, `snapshot`,
+  `small_model`) — they still load, so a regression would be silent. The model
+  block renamed `npm` → `package`, `options` → `settings`, `modalities` →
+  `capabilities`, and `variants` became an array of `{id, settings}`, which is
+  the shape that lets a per-variant `reasoningEffort` reach the wire.
 - **OpenCode skills come from two places**: local skills (herdr, hunk-*,
   image-generation, asd-ste100) are stowed from
   `features/02_opencode/dotfiles` into `~/.config/opencode/skills/`; the
