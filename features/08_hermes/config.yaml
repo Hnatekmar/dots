@@ -5,7 +5,6 @@
 # instruct as the cheap lane for background work, no telemetry, no passive
 # update checks. The *-uncensored profiles are opt-in twins of the power-*
 # lanes (GLP-steered DeepSeek name on the Spark lane); defaults unchanged.
-# update checks.
 #
 # install.sh COPIES this into ~/.hermes/config.yaml once instead of symlinking
 # it: Hermes rewrites its own config (`hermes model`, `hermes config set`,
@@ -94,3 +93,13 @@ telemetry:
 
 updates:
   check: false
+
+# Remote MCP servers seeded for every machine. Mirrors opencode.json, which
+# carries the same deepwiki entry under mcp.servers. Hermes rewrites this file,
+# so a later `hermes mcp install` is additive here, not a re-seed.
+#   graphiti is deliberately absent: its endpoint differs per host and
+#   opencode.json renders it from a template.
+mcp_servers:
+  deepwiki:
+    url: https://mcp.deepwiki.com/mcp
+    enabled: true
