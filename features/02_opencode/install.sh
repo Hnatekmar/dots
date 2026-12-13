@@ -64,7 +64,7 @@ render_opencode_config() {
     local ws_provider="" ws_var
     for ws_var in EXA_API_KEY TAVILY_API_KEY FIRECRAWL_API_KEY PARALLEL_API_KEY TINYFISH_API_KEY; do
         if [ -n "${!ws_var:-}" ]; then
-            ws_provider=$(printf '%s' "${ws_var%_API_KEY}" | tr 'A-Z' 'a-z')
+            ws_provider=$(printf '%s' "${ws_var%_API_KEY}" | tr '[:upper:]' '[:lower:]')
             break
         fi
     done

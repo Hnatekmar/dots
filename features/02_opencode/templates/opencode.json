@@ -405,6 +405,12 @@
     "graphiti": {
       "type": "remote",
       "url": "__GRAPHITI_MCP_URL__"
+    },
+    "servers": {
+      "exa": {
+        "type": "remote",
+        "url": "https://mcp.exa.ai/mcp"
+      }
     }
   },
   "permission": {
