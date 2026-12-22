@@ -77,7 +77,7 @@ echo "==> Checking prerequisites..."
 # install is a no-op transaction but still a metadata refresh against the distro
 # mirrors — a network fetch in the bootstrap's critical path.
 MISSING_PREREQS=""
-for cmd in git curl tar find python3 gcc make zsh socat; do
+for cmd in git curl tar find python3 gcc make zsh socat unzip; do
     command -v "$cmd" >/dev/null 2>&1 || MISSING_PREREQS="$MISSING_PREREQS $cmd"
 done
 
@@ -88,12 +88,16 @@ elif [ "$(id -u)" = "0" ]; then
     # section below needs. It is not in every base image -- fedora:45 ships
     # util-linux without chsh -- and without it the login shell stays bash while
     # the bootstrap reports success, which the doctor suite then catches.
+    # unzip: mason.nvim unpacks the zip-only language servers (clangd, stylua,
+    # terraform-ls, tflint, codelldb) with it; without it nvim starts fine and
+    # every one of those installs fails in the background with
+    # `Could not find executable "unzip" in PATH`.
     if command -v dnf >/dev/null 2>&1; then
-        dnf install -y git curl tar findutils python3 gcc make zsh socat util-linux-user
+        dnf install -y git curl tar findutils python3 gcc make zsh socat util-linux-user unzip
     elif command -v apt-get >/dev/null 2>&1; then
-        apt-get update -qq && apt-get install -y git curl tar findutils python3 gcc make zsh socat passwd
+        apt-get update -qq && apt-get install -y git curl tar findutils python3 gcc make zsh socat passwd unzip
     elif command -v pacman >/dev/null 2>&1; then
-        pacman -S --noconfirm --needed git curl tar findutils python gcc make zsh socat
+        pacman -S --noconfirm --needed git curl tar findutils python gcc make zsh socat unzip
     else
         echo "ERROR: no supported package manager (dnf/apt-get/pacman)" >&2
         exit 1
