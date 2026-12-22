@@ -23,7 +23,7 @@ bash bootstrap.sh
 ## Prerequisites
 
 - A supported distro (dnf, apt-get, or pacman)
-- Root access only for system packages (git, curl, zsh, socat)
+- Root access only for system packages (git, curl, zsh, socat, unzip)
 - All tools install to `$HOME` (~/.local/, ~/.local/node/, ~/.cargo/, ~/go/bin/)
 
 `bootstrap.sh` installs system packages when run as root. Everything else installs into `$HOME` from a verified release binary, so a source toolchain is only exercised under `DOTS_BUILD_FROM_SOURCE=1`. It also makes `zsh` the default login shell when run as root; log in again after the first bootstrap for the change to take effect.
@@ -139,7 +139,10 @@ why refreshing is a command and not a one-time install step.
 ## Dev environments
 
 `07_dev_env` installs the `dev-env` CLI from `hnatekmarorg/dev-envs`, and `socat`
-is installed as a system prerequisite because its SSH proxy needs it:
+is installed as a system prerequisite because its SSH proxy needs it. `unzip` is one
+too: mason.nvim unpacks the zip-only language servers (clangd, stylua, terraform-ls,
+tflint, codelldb) with it, and without it nvim starts but those installs fail in the
+background with `Could not find executable "unzip" in PATH`:
 
 ```bash
 dev-env create my-env --cpu 2 --memory 4Gi
