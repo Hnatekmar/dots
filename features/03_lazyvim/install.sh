@@ -52,4 +52,18 @@ fi
 echo "==> Symlinking lazyvim to $NVIM_DIR..."
 ln -sfn "$LAZYVIM_DIR" "$NVIM_DIR"
 
-echo "==> LazyVim installed. Run 'nvim' to initialize plugins."
+# Warm the plugin set now instead of on the first launch. Without this the
+# first `nvim` in a fresh environment clones ~70 plugins, compiles lazy.nvim's
+# byte code and looks hung for a minute or two. `Lazy! restore` installs the
+# locked set from lazy-lock.json (fallback: `Lazy! sync`). Headless,
+# time-boxed, never fails the install; DOTS_NVIM_WARMUP=0 opts out.
+if [ "${DOTS_NVIM_WARMUP:-1}" != "0" ] && command -v nvim >/dev/null 2>&1; then
+    echo "==> Warming up LazyVim plugins (headless)..."
+    if ! timeout 420 nvim --headless "+Lazy! restore" +qa >/dev/null 2>&1; then
+        if ! timeout 420 nvim --headless "+Lazy! sync" +qa >/dev/null 2>&1; then
+            echo "==> LazyVim warm-up failed; the first nvim launch will finish installing plugins" >&2
+        fi
+    fi
+fi
+
+echo "==> LazyVim installed. Plugins are warmed up; run 'nvim'."
