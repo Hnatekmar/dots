@@ -7,6 +7,15 @@ source "$(dirname "$0")/../utils.sh"
 # PATH export, and the installer publishes its launcher into ~/.local/bin.
 export PATH="$HOME/.local/bin:$PATH"
 
+# kiseki environments are disposable rooms driven from outside (opencode, herdr,
+# nvim); Hermes itself runs on the host, not inside every env. Skip the install
+# there: the chart mounts its provisioning script at /etc/kiseki/up.sh and
+# exports KISEKI_DOTS_REPO to bootstrap dots.
+if [ -f /etc/kiseki/up.sh ] || [ -n "${KISEKI_DOTS_REPO:-}" ]; then
+    echo "==> kiseki environment: skipping Hermes Agent install (Hermes runs on the host)"
+    exit 0
+fi
+
 FEATURE_DIR="$(cd "$(dirname "$0")" && pwd)"
 CONFIG="$HOME/.hermes/config.yaml"
 STOCK_CONFIG="$HOME/.hermes/hermes-agent/cli-config.yaml.example"
