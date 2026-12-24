@@ -121,7 +121,17 @@ install_shared_skills() {
     fi
 }
 
-install_shared_skills
+# The shared skill set is state-cached under its lockfile digest: restoring
+# ~/.agents/skills skips the npx round-trip entirely (the lockfile pins the set).
+SKILLS_STATE_KEY="agents-skills-$(digest_of "$SKILLS_LOCK" sha256 2>/dev/null | cut -c1-12)"
+if state_cache_restore "$SKILLS_STATE_KEY" .agents/skills; then
+    echo "==> Shared skill set restored from state cache"
+else
+    install_shared_skills
+    if [ -f "$HOME/.agents/skills/code-review/SKILL.md" ]; then
+        state_cache_save "$SKILLS_STATE_KEY" .agents/skills
+    fi
+fi
 
 # Install the wrapper before the idempotency check. check_command_version
 # resolves whatever `opencode` PATH offers, so a binary from an older install
@@ -182,6 +192,12 @@ print(json.load(sys.stdin).get("version", ""))
 
 resolve_opencode_version
 CACHE_KEY="opencode/${OPENCODE_VERSION}"
+
+# The installed binary (~260 MB under ~/.opencode); keyed by the resolved
+# version so a cached copy satisfies the version gate and skips the copy of
+# the npm tarball on a fresh environment.
+OPENCODE_STATE_KEY="opencode-state-${OPENCODE_VERSION}"
+state_cache_restore "$OPENCODE_STATE_KEY" .opencode >/dev/null 2>&1 || true
 
 if check_command_version opencode "$OPENCODE_VERSION"; then
     hash -r 2>/dev/null || true
@@ -248,5 +264,7 @@ if ! install_from_cache; then
     # ~/.local/bin instead, which bootstrap.sh already puts on PATH.
     bash "$TMP_FOLDER/install.sh" --version "$OPENCODE_VERSION" --no-modify-path
 fi
+
+state_cache_save "$OPENCODE_STATE_KEY" .opencode
 
 echo "==> opencode ${OPENCODE_VERSION} installed (~/.local/bin/opencode wraps ~/.opencode/bin/opencode)"

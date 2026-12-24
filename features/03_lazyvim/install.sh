@@ -12,11 +12,15 @@ for dep in 00_go 00_neovim 02_ripgrep 02_fd 03_lazygit; do
     bash "$SCRIPT_DIR/../$dep/install.sh"
 done
 
-# Install gopls for Go LSP (pinned for reproducible installs)
+# Install gopls for Go LSP (pinned for reproducible installs). The compiled
+# binary (~40 MB, a minute of Go build on a fresh env) is state-cached.
 GOPSL_VERSION=0.23.0
+GOPSL_STATE_KEY="go-bin-gopls-${GOPSL_VERSION}"
+state_cache_restore "$GOPSL_STATE_KEY" go/bin >/dev/null 2>&1 || true
 if ! command -v gopls &>/dev/null; then
     echo "==> Installing gopls..."
     go install "golang.org/x/tools/gopls@v${GOPSL_VERSION}"
+    state_cache_save "$GOPSL_STATE_KEY" go/bin
 fi
 
 # Initialize lazyvim submodule
@@ -57,12 +61,26 @@ ln -sfn "$LAZYVIM_DIR" "$NVIM_DIR"
 # byte code and looks hung for a minute or two. `Lazy! restore` installs the
 # locked set from lazy-lock.json (fallback: `Lazy! sync`). Headless,
 # time-boxed, never fails the install; DOTS_NVIM_WARMUP=0 opts out.
-if [ "${DOTS_NVIM_WARMUP:-1}" != "0" ] && command -v nvim >/dev/null 2>&1; then
+#
+# The result (~600 MB of plugins, mason tools and treesitter parsers under
+# ~/.local/share/nvim) is cached under DOTS_CACHE_DIR/state, keyed by the
+# lazyvim submodule commit and the nvim version, so a fresh environment
+# restores it in seconds instead of re-cloning every plugin from GitHub.
+LAZYVIM_SHA="$(git -C "$LAZYVIM_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
+NVIM_VER="$(nvim --version 2>/dev/null | head -n 1 | awk '{print $2}' || true)"
+LAZYVIM_STATE_KEY="lazyvim-${LAZYVIM_SHA}-nvim-${NVIM_VER:-unknown}"
+lazyvim_restored=0
+if state_cache_restore "$LAZYVIM_STATE_KEY" .local/share/nvim; then
+    lazyvim_restored=1
+fi
+
+if [ "$lazyvim_restored" -eq 0 ] && [ "${DOTS_NVIM_WARMUP:-1}" != "0" ] && command -v nvim >/dev/null 2>&1; then
     echo "==> Warming up LazyVim plugins (headless)..."
-    if ! timeout 420 nvim --headless "+Lazy! restore" +qa >/dev/null 2>&1; then
-        if ! timeout 420 nvim --headless "+Lazy! sync" +qa >/dev/null 2>&1; then
-            echo "==> LazyVim warm-up failed; the first nvim launch will finish installing plugins" >&2
-        fi
+    if timeout 420 nvim --headless "+Lazy! restore" +qa >/dev/null 2>&1 ||
+        timeout 420 nvim --headless "+Lazy! sync" +qa >/dev/null 2>&1; then
+        state_cache_save "$LAZYVIM_STATE_KEY" .local/share/nvim
+    else
+        echo "==> LazyVim warm-up failed; the first nvim launch will finish installing plugins" >&2
     fi
 fi
 
