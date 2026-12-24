@@ -98,6 +98,58 @@ dots_cache_dir() {
     fi
 }
 
+# ── State cache ───────────────────────────────────────────────────────────
+# Downloads are cached per artifact by fetch_cached; some features also BUILD
+# a large local state tree that costs minutes to recreate and is identical for
+# every machine sharing DOTS_CACHE_DIR: the rustup toolchain (~/.rustup,
+# ~/.cargo), the LazyVim plugin/mason/treesitter tree (~/.local/share/nvim),
+# the extracted Go toolchain and the opencode binary. Those trees are archived
+# under DOTS_CACHE_DIR/state/<key>.tar once and extracted in one step next
+# time. Callers pass paths relative to $HOME.
+#
+# Best effort by construction: no cache, a read-only cache, or a corrupt
+# archive just means the feature installs from scratch. Writes are atomic
+# (tar to a temp name in the same directory, then rename) so parallel
+# bootstraps never see a partial archive.
+state_cache_archive() {
+    local root
+    root="$(dots_cache_dir)"
+    [ -n "$root" ] && printf '%s/state/%s.tar\n' "$root" "$1"
+}
+
+state_cache_restore() {
+    local key="$1"; shift
+    local archive
+    archive="$(state_cache_archive "$key")"
+    [ -n "$archive" ] && [ -s "$archive" ] || return 1
+    if tar -C "$HOME" -xf "$archive" 2>/dev/null; then
+        echo "==> state cache hit: $key"
+        return 0
+    fi
+    echo "WARN: state cache entry unusable ($key), rebuilding" >&2
+    return 1
+}
+
+state_cache_save() {
+    local key="$1"; shift
+    local archive
+    archive="$(state_cache_archive "$key")"
+    [ -n "$archive" ] || return 0
+    local dir
+    dir="$(dirname "$archive")"
+    mkdir -p "$dir" 2>/dev/null || return 0
+    [ -w "$dir" ] || return 0
+    local tmp
+    tmp="$(mktemp "$dir/${key}.XXXXXX")" || return 0
+    if tar -C "$HOME" -cf "$tmp" "$@" 2>/dev/null; then
+        chmod 0644 "$tmp" 2>/dev/null || true
+        mv -f "$tmp" "$archive"
+        echo "==> state cache saved: $key"
+    else
+        rm -f "$tmp"
+    fi
+}
+
 # fetch_cached <url> <cache-key> <dest> [digest]
 #
 # Download <url> to <dest>, reusing the cached copy when one exists. Passing a
