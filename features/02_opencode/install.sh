@@ -36,26 +36,13 @@ done
 
 stow_pkg "$(dirname "$0")/dotfiles" opencode
 
-# The MCP endpoint depends on where bootstrap runs, so opencode.json is
-# rendered from a template instead of stowed:
-#   * inside a kiseki environment, the shared Graphiti service answers on its
-#     Service name (graphiti.graphiti.svc);
-#   * on a workstation, the single-user Graphiti instance answers on loopback.
-# GRAPHITI_MCP_URL overrides both for a one-off install.
+# opencode.json is rendered from a template instead of stowed: the websearch
+# provider below is chosen from the environment at bootstrap time.
 render_opencode_config() {
-    local url="${GRAPHITI_MCP_URL:-}"
-    if [ -z "$url" ]; then
-        if [ -d /var/run/secrets/kubernetes.io/serviceaccount ]; then
-            url="http://graphiti.graphiti.svc:8000/mcp"
-        else
-            url="http://127.0.0.1:8004/mcp"
-        fi
-    fi
     mkdir -p "$HOME/.config/opencode"
     # A previous install stowed this file; drop the symlink before writing.
     rm -f "$HOME/.config/opencode/opencode.json"
-    sed "s|__GRAPHITI_MCP_URL__|${url}|g" \
-        "$FEATURE_DIR/templates/opencode.json" > "$HOME/.config/opencode/opencode.json"
+    cp "$FEATURE_DIR/templates/opencode.json" "$HOME/.config/opencode/opencode.json"
     # A provider selected in config is what exposes opencode's native websearch
     # tool; the API key alone does not (verified on 2.3.2 and 2.4.5: without this
     # key the agent reports "No web search tool exists" while
@@ -82,7 +69,6 @@ with open(path, "w") as fh:
     fh.write("\n")
 PY
     chmod 0644 "$HOME/.config/opencode/opencode.json"
-    echo "==> opencode graph memory endpoint: ${url}"
     if [ -n "$ws_provider" ]; then
         echo "==> opencode web search: ${ws_provider}"
     else
